@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Xlax Launcher</title>
+<style>
+  :root{ --bg:#141414; --panel:#1c1c1c; --ink:#f3f3f0; --ink-dim:#9a9a94; --line:#2c2c2c; --gold:#f0c23e; --gold-deep:#caa230; }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,Segoe UI,Inter,sans-serif; height:100vh; display:flex; overflow:hidden;}
+
+  /* sol menü */
+  nav{width:190px; background:#0f0f0f; border-right:2px solid var(--gold); display:flex; flex-direction:column; padding:18px 0; -webkit-app-region:drag;}
+  .brand{font-weight:700; font-size:18px; color:var(--gold); padding:0 20px 20px; letter-spacing:.02em;}
+  .nav-item{-webkit-app-region:no-drag; display:flex; align-items:center; gap:10px; padding:12px 20px; cursor:pointer; color:var(--ink-dim); font-size:14px; font-weight:500; border-left:3px solid transparent;}
+  .nav-item:hover{color:var(--ink); background:rgba(240,194,62,.06);}
+  .nav-item.active{color:var(--gold); border-left-color:var(--gold); background:rgba(240,194,62,.08);}
+
+  main{flex:1; padding:30px 36px; overflow-y:auto; -webkit-app-region:drag;}
+  main > *{-webkit-app-region:no-drag;}
+  .view{display:none;}
+  .view.active{display:block;}
+  h1{font-size:21px; margin:0 0 6px;}
+  .sub{color:var(--ink-dim); font-size:13.5px; margin:0 0 26px;}
+
+  button{font-family:inherit; cursor:pointer;}
+  .btn{padding:13px 22px; border-radius:8px; border:none; background:var(--gold); color:#1a1407; font-weight:700; font-size:14.5px;}
+  .btn.ghost{background:transparent; border:1px solid var(--line); color:var(--ink);}
+  .btn:disabled{opacity:.5;}
+
+  /* Oyna */
+  .who{display:none; align-items:center; gap:8px; margin-bottom:16px; font-size:13.5px; color:var(--ink-dim);}
+  .bar{height:7px; background:var(--panel); border:1px solid var(--line); border-radius:4px; overflow:hidden; margin-top:14px; display:none; max-width:360px;}
+  .bar div{height:100%; width:0%; background:var(--gold); transition:width .2s;}
+  .status{font-size:12.5px; color:var(--ink-dim); margin-top:8px; min-height:16px;}
+
+  /* genel kart */
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:22px; max-width:480px;}
+  .card + .card{margin-top:14px;}
+  .row{display:flex; justify-content:space-between; align-items:center; gap:14px;}
+  .muted{color:var(--ink-dim); font-size:13.5px;}
+
+  /* yapımcılar */
+  .credit{display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line); font-size:14px;}
+  .credit span:last-child{color:var(--gold);}
+
+  input[type=range]{accent-color:var(--gold); width:220px;}
+  input[type=file]{color:var(--ink-dim); font-size:13px;}
+</style>
+</head>
+<body>
+
+  <nav>
+    <div class="brand">Xlax</div>
+    <div class="nav-item active" data-view="oyna">Oyna</div>
+    <div class="nav-item" data-view="magaza">Mağaza</div>
+    <div class="nav-item" data-view="site">Site</div>
+    <div class="nav-item" data-view="gorunum">Görünüm</div>
+    <div class="nav-item" data-view="yapimcilar">Yapımcılar</div>
+    <div class="nav-item" data-view="ayarlar">Ayarlar</div>
+  </nav>
+
+  <main>
+
+    <!-- OYNA -->
+    <section class="view active" id="view-oyna">
+      <h1>Oyna</h1>
+      <p class="sub">Giriş yap, Xlax'a doğrudan bağlan.</p>
+      <div class="who" id="who"></div>
+      <button class="btn" id="loginBtn">Microsoft ile giriş yap</button>
+      <button class="btn" id="playBtn" style="display:none;">Oyna</button>
+      <div class="bar" id="bar"><div id="barFill"></div></div>
+      <div class="status" id="status"></div>
+    </section>
+
+    <!-- MAĞAZA -->
+    <section class="view" id="view-magaza">
+      <h1>Mağaza</h1>
+      <p class="sub">Yakında.</p>
+      <div class="card"><p class="muted" style="margin:0;">Mağaza henüz hazır değil — sunucu yayına girdiğinde burada rütbe/kozmetik satın alabileceksin.</p></div>
+    </section>
+
+    <!-- SİTE -->
+    <section class="view" id="view-site">
+      <h1>Site</h1>
+      <p class="sub">Xlax'ın web sitesini varsayılan tarayıcında aç.</p>
+      <button class="btn" id="openSiteBtn">Siteyi Aç</button>
+    </section>
+
+    <!-- GÖRÜNÜM -->
+    <section class="view" id="view-gorunum">
+      <h1>Görünüm</h1>
+      <p class="sub">Minecraft hesabının resmi skin'ini (görünümünü) değiştir.</p>
+      <div class="card">
+        <p class="muted" style="margin-top:0;">64x64 boyutunda bir .png skin dosyası seç. Bu, Mojang'ın resmi sistemiyle hesabına kalıcı olarak uygulanır — tüm sunucularda görünür.</p>
+        <input type="file" id="skinFile" accept="image/png">
+        <div style="margin-top:14px;"><button class="btn" id="uploadSkinBtn">Skin'i Uygula</button></div>
+        <p class="status" id="skinStatus"></p>
+      </div>
+      <div class="card">
+        <p class="muted" style="margin:0;">Tavşan kulağı gibi skin'in parçası olmayan ekstra aksesuarlar, sunucu tarafında ayrı bir sistemle (plugin) eklenecek — bu kısım henüz yapım aşamasında.</p>
+      </div>
+    </section>
+
+    <!-- YAPIMCILAR -->
+    <section class="view" id="view-yapimcilar">
+      <h1>Yapımcılar</h1>
+      <p class="sub">Xlax'ı kim yapıyor.</p>
+      <div class="card">
+        <div class="credit"><span>Proje Sahibi</span><span>sen :)</span></div>
+        <div class="credit"><span>Launcher</span><span>Electron + minecraft-launcher-core</span></div>
+        <div class="credit"><span>Kimlik Doğrulama</span><span>msmc</span></div>
+      </div>
+    </section>
+
+    <!-- AYARLAR -->
+    <section class="view" id="view-ayarlar">
+      <h1>Ayarlar</h1>
+      <p class="sub">Launcher davranışını özelleştir.</p>
+      <div class="card">
+        <div class="row">
+          <div>
+            <div>Maksimum RAM</div>
+            <div class="muted" id="ramLabel">4 GB</div>
+          </div>
+          <input type="range" id="ramSlider" min="2" max="12" step="1" value="4">
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+<script>
+  // --- sekme geçişi ---
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      item.classList.add('active');
+      document.getElementById('view-' + item.dataset.view).classList.add('active');
+    });
+  });
+
+  // --- Oyna ---
+  let auth = null;
+  const loginBtn = document.getElementById('loginBtn');
+  const playBtn = document.getElementById('playBtn');
+  const who = document.getElementById('who');
+  const bar = document.getElementById('bar');
+  const barFill = document.getElementById('barFill');
+  const statusEl = document.getElementById('status');
+
+  loginBtn.addEventListener('click', async () => {
+    loginBtn.disabled = true;
+    statusEl.textContent = 'Tarayıcıda Microsoft girişini tamamla...';
+    try {
+      auth = await window.xlax.login();
+      who.style.display = 'flex';
+      who.textContent = 'Giriş yapıldı: ' + auth.name;
+      loginBtn.style.display = 'none';
+      playBtn.style.display = 'block';
+      statusEl.textContent = '';
+    } catch (e) {
+      statusEl.textContent = 'Giriş başarısız, tekrar dene.';
+      loginBtn.disabled = false;
+    }
+  });
+
+  playBtn.addEventListener('click', async () => {
+    playBtn.disabled = true;
+    bar.style.display = 'block';
+    window.xlax.onProgress((p) => {
+      statusEl.textContent = p.task || 'Hazırlanıyor...';
+      if (p.total) barFill.style.width = Math.min(100, (p.task / p.total) * 100) + '%';
+    });
+    window.xlax.onClosed(() => { playBtn.disabled = false; statusEl.textContent = 'Oyun kapatıldı.'; });
+    await window.xlax.play(auth);
+  });
+
+  // --- Site ---
+  document.getElementById('openSiteBtn').addEventListener('click', () => window.xlax.openSite());
+
+  // --- Görünüm (skin) ---
+  document.getElementById('uploadSkinBtn').addEventListener('click', async () => {
+    const fileInput = document.getElementById('skinFile');
+    const skinStatus = document.getElementById('skinStatus');
+    if (!auth) { skinStatus.textContent = 'Önce "Oyna" sekmesinden giriş yap.'; return; }
+    if (!fileInput.files[0]) { skinStatus.textContent = 'Bir dosya seç.'; return; }
+    skinStatus.textContent = 'Yükleniyor...';
+    try {
+      await window.xlax.uploadSkin({ accessToken: auth.accessToken, filePath: fileInput.files[0].path, variant: 'classic' });
+      skinStatus.textContent = 'Skin uygulandı!';
+    } catch (e) {
+      skinStatus.textContent = 'Hata: ' + e.message;
+    }
+  });
+
+  // --- Ayarlar (RAM) ---
+  const ramSlider = document.getElementById('ramSlider');
+  const ramLabel = document.getElementById('ramLabel');
+  window.xlax.getSettings().then(cfg => { ramSlider.value = cfg.maxRam || 4; ramLabel.textContent = (cfg.maxRam || 4) + ' GB'; });
+  ramSlider.addEventListener('input', () => { ramLabel.textContent = ramSlider.value + ' GB'; });
+  ramSlider.addEventListener('change', () => window.xlax.setMaxRam(Number(ramSlider.value)));
+</script>
+</body>
+</html>
