@@ -5,12 +5,13 @@ const { Client } = require('minecraft-launcher-core');
 // ====== AYARLAR ======
 const SUNUCU_IP = 'localhost';   // arkadaşlar için DuckDNS adresini yaz
 const SUNUCU_PORT = 25565;
-const SURUM = '26.3';
+const SURUM = '26.3';   // varsayılan sürüm
 const KANAL = 'https://www.youtube.com/@Kartal-CC37';
 // =====================
 
 const KOK = path.join(app.getPath('appData'), '.xlaxcraft');
 const MODS = path.join(KOK, 'mods');
+const modKlasoru = () => { const db = oku(), u = db.users[db.son.toLowerCase()]; const d = path.join(MODS, (u && u.surum) || SURUM); fs.mkdirSync(d, { recursive: true }); return d; };
 const DB = path.join(KOK, 'hesaplar2.json');
 fs.mkdirSync(MODS, { recursive: true });
 let win, mesgul = false;
@@ -18,7 +19,7 @@ let win, mesgul = false;
 const oku = () => { try { return JSON.parse(fs.readFileSync(DB, 'utf8')); } catch { return { son: '', acik: false, users: {} }; } };
 const yaz = db => fs.writeFileSync(DB, JSON.stringify(db, null, 2));
 const ozet = (sifre, salt) => crypto.pbkdf2Sync(sifre, salt, 200000, 32, 'sha256').toString('hex');
-const profil = u => ({ nick: u.nick, cinsiyet: u.cinsiyet, ram: u.ram, yuz: u.yuz });
+const profil = u => ({ nick: u.nick, cinsiyet: u.cinsiyet, ram: u.ram, surum: u.surum || SURUM, yuz: u.yuz });
 function guncelle(degisim) {
   const db = oku(), u = db.users[db.son.toLowerCase()];
   if (!u) return { ok: false, hata: 'Önce giriş yap.' };
@@ -60,9 +61,9 @@ async function kanal() {
   return k;
 }
 
-async function fabric() {
+async function fabric(secili) {
   const al = async u => { const r = await fetch(u); if (!r.ok) throw new Error('Fabric indirilemedi.'); return r.json(); };
-  const taban = `https://meta.fabricmc.net/v2/versions/loader/${SURUM}`;
+  const taban = `https://meta.fabricmc.net/v2/versions/loader/${secili}`;
   const liste = await al(taban);
   const surum = (liste.find(x => x.loader.stable) || liste[0]).loader.version;
   const p = await al(`${taban}/${surum}/profile/json`);
@@ -79,8 +80,11 @@ async function baslat(u) {
     js('launcherDurum', 'Hazırlanıyor', 0);
     const h = crypto.createHash('md5').update('OfflinePlayer:' + u.nick).digest();
     h[6] = (h[6] & 15) | 48; h[8] = (h[8] & 63) | 128;
-    const version = { number: SURUM, type: 'release' };
-    if (fs.readdirSync(MODS).some(f => f.endsWith('.jar'))) version.custom = await fabric();
+    const secili = u.surum || SURUM, mods = path.join(MODS, secili);
+    fs.mkdirSync(mods, { recursive: true });
+    const version = { number: secili, type: 'release' };
+    const modlu = fs.readdirSync(mods).some(f => f.endsWith('.jar'));
+    if (modlu) version.custom = await fabric(secili);
     const l = new Client();
     let log = '';
     l.on('progress', e => js('launcherDurum', 'Dosyalar indiriliyor', e.total ? e.task / e.total : -1));
@@ -93,7 +97,7 @@ async function baslat(u) {
     });
     const surec = await l.launch({
       authorization: { access_token: '0', client_token: '0', uuid: h.toString('hex'), name: u.nick, user_properties: '{}' },
-      root: KOK, version, memory: { max: u.ram + 'G', min: '1G' },
+      root: KOK, version, customArgs: modlu ? [`-Dfabric.modsFolder=${mods}`] : [], memory: { max: u.ram + 'G', min: '1G' },
       quickPlay: { type: 'multiplayer', identifier: `${SUNUCU_IP}:${SUNUCU_PORT}` },
     });
     if (!surec) { fs.writeFileSync(path.join(KOK, 'launcher-log.txt'), log); throw new Error('Oyun açılamadı. Java 25 kurulu mu?'); }
@@ -130,10 +134,18 @@ const api = {
   cinsiyet_kaydet: cinsiyet => guncelle({ cinsiyet }),
   ram_kaydet: ram => guncelle({ ram }),
   klasor_ac: () => shell.openPath(KOK),
-  mods_ac: () => { fs.mkdirSync(MODS, { recursive: true }); shell.openPath(MODS); },
+  mods_ac: () => shell.openPath(modKlasoru()),
+  surum_kaydet: surum => /^[\d.]+$/.test(surum) ? guncelle({ surum }) : { ok: false },
+  surumler: async () => {
+    try {
+      const r = await fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json', { signal: AbortSignal.timeout(8000) });
+      const hepsi = (await r.json()).versions.filter(v => v.type === 'release').map(v => v.id);
+      return hepsi.slice(0, hepsi.indexOf('1.21') + 1);
+    } catch { return [SURUM]; }
+  },
   mod_ekle: async () => {
     const r = await dialog.showOpenDialog(win, { filters: [{ name: 'Mod', extensions: ['jar'] }], properties: ['openFile', 'multiSelections'] });
-    r.filePaths.forEach(f => fs.copyFileSync(f, path.join(MODS, path.basename(f))));
+    r.filePaths.forEach(f => fs.copyFileSync(f, path.join(modKlasoru(), path.basename(f))));
     return r.filePaths.length;
   },
   oyna: () => {
@@ -145,6 +157,7 @@ const api = {
 };
 ipcMain.handle('xlax', (_e, ad, x) => api[ad](...x));
 
+app.setAppUserModelId('xlax-launcher');
 app.whenReady().then(() => {
   const dizin = path.join(__dirname, 'renderer');
   const sunucu = http.createServer((q, r) => {
@@ -153,7 +166,7 @@ app.whenReady().then(() => {
     r.end(fs.readFileSync(path.join(dizin, logo ? 'logo.png' : 'index.html')));
   });
   sunucu.listen(0, '127.0.0.1', () => {
-    win = new BrowserWindow({ width: 1180, height: 780, minWidth: 960, minHeight: 660, frame: false, backgroundColor: '#07080b',
+    win = new BrowserWindow({ width: 1180, height: 780, minWidth: 960, minHeight: 660, frame: false, icon: path.join(dizin, 'icon.ico'), backgroundColor: '#07080b',
       webPreferences: { preload: path.join(__dirname, 'preload.js') } });
     win.loadURL(`http://127.0.0.1:${sunucu.address().port}/`);
   });

@@ -168,6 +168,9 @@ label.alan{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(-
 @media (max-height:720px){.donen{height:48vh}.oyna{height:58px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .pywebview-drag-region{-webkit-app-region:drag}.pywebview-drag-region a,.pywebview-drag-region .profil,.win{-webkit-app-region:no-drag}
+.surum-sec{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.surum-sec select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+.ilerleme.on{position:fixed;inset:0;z-index:30;justify-content:center;gap:18px;padding-top:34vh;background:url(logo.png) center 34%/min(360px,60vw) no-repeat,#07080b}
 </style>
 </head>
 <body>
@@ -250,6 +253,7 @@ label.alan{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(-
       <div class="cubuk"><i id="cubuk"></i></div>
       <span id="i-yazi">Hazırlanıyor</span>
     </div>
+    <label class="surum-sec">Sürüm <select id="surum"></select></label>
     <div class="dugmeler">
       <button type="button" class="ikincil" id="b-ayar">Ayarlar</button>
       <button type="button" class="oyna" id="oyna">OYNA!</button>
@@ -412,6 +416,7 @@ async function anaEkran(profil){
   $('#auth').classList.remove('on');
   $('#main').classList.add('on');
   profilCiz();
+  surumDoldur();
   slaytlariKur({ ad: $('#k-ad').textContent, avatar: '', url: '', shorts: [] }); // önce yalnızca hesap görünsün
   const k = await API().kanal_bilgisi();
   if (!P) return;
@@ -598,6 +603,17 @@ document.querySelectorAll('#ramlar button').forEach(b => b.onclick = async () =>
 $('#a-mods').onclick = () => API().mods_ac();
 $('#a-modekle').onclick = async () => { const n = await API().mod_ekle(); if (n) bildir(n + ' mod eklendi.'); };
 $('#a-klasor').onclick = () => API().klasor_ac();
+
+async function surumDoldur(){
+  const liste = await API().surumler();
+  if (!P) return;
+  if (!liste.includes(P.surum)) liste.unshift(P.surum);
+  $('#surum').replaceChildren(...liste.map(v => new Option(v, v, false, v === P.surum)));
+}
+$('#surum').onchange = async e => {
+  const r = await API().surum_kaydet(e.target.value);
+  if (r.ok){ P = r.profil; bildir('Sürüm: ' + P.surum); }
+};
 
 /* ---- oyunu başlat ---- */
 $('#oyna').onclick = async () => {
