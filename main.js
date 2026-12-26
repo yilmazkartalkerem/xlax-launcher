@@ -157,6 +157,7 @@ const api = {
 };
 ipcMain.handle('xlax', (_e, ad, x) => api[ad](...x));
 
+app.setAppUserModelId('xlax-launcher');
 app.whenReady().then(() => {
   const dizin = path.join(__dirname, 'renderer');
   const sunucu = http.createServer((q, r) => {
@@ -165,7 +166,7 @@ app.whenReady().then(() => {
     r.end(fs.readFileSync(path.join(dizin, logo ? 'logo.png' : 'index.html')));
   });
   sunucu.listen(0, '127.0.0.1', () => {
-    win = new BrowserWindow({ width: 1180, height: 780, minWidth: 960, minHeight: 660, frame: false, backgroundColor: '#07080b',
+    win = new BrowserWindow({ width: 1180, height: 780, minWidth: 960, minHeight: 660, frame: false, icon: path.join(dizin, 'icon.ico'), backgroundColor: '#07080b',
       webPreferences: { preload: path.join(__dirname, 'preload.js') } });
     win.loadURL(`http://127.0.0.1:${sunucu.address().port}/`);
   });
