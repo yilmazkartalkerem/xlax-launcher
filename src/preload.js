@@ -1,12 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
-
-contextBridge.exposeInMainWorld('xlax', {
-  login: () => ipcRenderer.invoke('xlax:login'),
-  play: (authData) => ipcRenderer.invoke('xlax:play', authData),
-  onProgress: (cb) => ipcRenderer.on('xlax:progress', (_e, data) => cb(data)),
-  onClosed: (cb) => ipcRenderer.on('xlax:closed', () => cb()),
-  openSite: () => ipcRenderer.invoke('xlax:openSite'),
-  getSettings: () => ipcRenderer.invoke('xlax:getSettings'),
-  setMaxRam: (gb) => ipcRenderer.invoke('xlax:setMaxRam', gb),
-  uploadSkin: (payload) => ipcRenderer.invoke('xlax:uploadSkin', payload),
+const adlar = ['pencere_kucult','pencere_tam_ekran','pencere_kapat','giris_yap','kayit_ol','cikis_yap','son_kullanici','oturum',
+  'kanal_bilgisi','url_ac','sunucu_durumu','skin_kaydet','skin_kaldir','cinsiyet_kaydet','ram_kaydet','klasor_ac','mod_ekle','mods_ac','oyna'];
+contextBridge.exposeInMainWorld('pywebview', {
+  api: Object.fromEntries(adlar.map(a => [a, (...x) => ipcRenderer.invoke('xlax', a, x)])),
 });
