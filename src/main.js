@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), net = requ
 const { Client } = require('minecraft-launcher-core');
 
 // ====== AYARLAR ======
-const SUNUCU_IP = 'localhost';   // arkadaşlar için DuckDNS adresini yaz
+const SUNUCU_IP = '127.0.0.2';   // arkadaşlar için DuckDNS adresini yaz
 const SUNUCU_PORT = 25565;
 const SURUM = '26.3';   // varsayılan sürüm
 const KANAL = 'https://www.youtube.com/@Kartal-CC37';
