@@ -5,11 +5,13 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --publish never"
+    "dist": "electron-builder"
   },
   "dependencies": {
     "minecraft-launcher-core": "^3.18.2",
-    "msmc": "^5.0.5"
+    "msmc": "^5.0.5",
+    "adm-zip": "^0.5.16",
+    "tar": "^7.4.3"
   },
   "devDependencies": {
     "electron": "^31.0.0",

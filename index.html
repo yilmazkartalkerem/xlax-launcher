@@ -1,651 +1,206 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <title>Xlax Launcher</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#07080b; --panel:#12141b; --panel2:#181b25; --line:#272b38;
-  --text:#f4efe0; --muted:#8c90a2;
-  --gold:#d4a72c; --gold-h:#f0c455; --gold-d:#8f6d12; --ink:#1a1405;
-  --green:#4ade80; --red:#f87171;
-  --display:'Syne','Segoe UI Black','Segoe UI',sans-serif;
-  --body:'DM Sans','Segoe UI',system-ui,sans-serif;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden}
-body{
-  font-family:var(--body);color:var(--text);user-select:none;-webkit-user-select:none;
-  background:
-    radial-gradient(1100px 640px at 50% 38%, #171a24 0%, #0b0c11 58%, #050507 100%);
-}
-body::before{ /* siteyle aynı ince ızgara */
-  content:"";position:fixed;inset:0;pointer-events:none;
-  background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
-  background-size:56px 56px;
-  -webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000 0%,transparent 72%);
-          mask-image:radial-gradient(ellipse at 50% 40%,#000 0%,transparent 72%);
-}
-button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-input{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--gold-h);outline-offset:2px}
-img{-webkit-user-drag:none}
-
-/* ---- pencere düğmeleri ---- */
-.win{position:fixed;top:14px;right:16px;display:flex;gap:8px;z-index:50}
-.win button{width:38px;height:32px;border-radius:9px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:14px;line-height:1}
-.win button:hover{color:var(--text);background:var(--panel2)}
-.win button.kapat:hover{background:#7f1d1d;border-color:#b91c1c;color:#fff}
-
-/* ---- giriş ekranı ---- */
-#auth{position:relative;height:100%;display:none;align-items:center;justify-content:center}
-#auth.on{display:flex}
-.kart{
-  width:min(440px,92vw);padding:30px 34px 26px;border-radius:26px;
-  background:linear-gradient(180deg,#171a23,#10121a);border:1px solid var(--line);
-  box-shadow:0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(212,167,44,.06);
-  animation:giris .7s cubic-bezier(.2,.8,.2,1) both;
-}
-@keyframes giris{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
-.kart .logo{display:block;width:230px;margin:0 auto 22px;border-radius:18px}
-.sekmeler{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#0c0d13;border:1px solid var(--line);margin-bottom:20px}
-.sekmeler button{padding:10px;border-radius:10px;color:var(--muted);font-weight:700;font-size:14px}
-.sekmeler button.on{background:var(--gold);color:var(--ink)}
-form{display:none;flex-direction:column;gap:14px}
-form.on{display:flex}
-label.alan{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
-.girdi{height:48px;padding:0 16px;border-radius:12px;background:#0c0d13;border:1px solid var(--line);color:var(--text);font-size:15px;user-select:text;-webkit-user-select:text}
-.girdi:focus{outline:none;border-color:var(--gold)}
-.chipler{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}
-.chip input{position:absolute;opacity:0;pointer-events:none}
-.chip span{display:flex;align-items:center;justify-content:center;height:42px;padding:0 8px;border-radius:11px;background:#0c0d13;border:1px solid var(--line);font-size:13px;font-weight:500;color:var(--muted);text-align:center;cursor:pointer;transition:.15s}
-.chip input:checked + span{border-color:var(--gold);color:var(--text);background:rgba(212,167,44,.12)}
-.chip input:focus-visible + span{outline:2px solid var(--gold-h);outline-offset:2px}
-.altin{height:52px;border-radius:14px;background:var(--gold);color:var(--ink);font-family:var(--display);font-weight:800;font-size:16px;transition:.15s;margin-top:4px}
-.altin:hover{background:var(--gold-h)}
-.altin:disabled{opacity:.55;cursor:default}
-.hata{min-height:18px;font-size:13px;color:var(--red);text-align:center;margin-top:12px}
-.not{font-size:12px;color:var(--muted);text-align:center;margin-top:6px;line-height:1.5}
-
-/* ---- ana ekran ---- */
-#main{height:100%;display:none;grid-template-rows:auto 1fr auto;padding:0 8vw 34px}
-#main.on{display:grid}
-.ust{display:flex;align-items:center;justify-content:space-between;padding:26px 0 0}
-.kanal{display:flex;align-items:center;gap:14px}
-.k-av{position:relative;width:54px;height:54px;border-radius:50%;background:var(--panel2);border:2px solid var(--gold);display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:22px;color:var(--gold);overflow:hidden;flex:none}
-.k-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.k-ad{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:.2px}
-.k-durum{display:flex;align-items:center;gap:7px;margin-top:3px;font-size:13px;color:var(--muted)}
-.nokta{width:8px;height:8px;border-radius:50%;background:var(--muted)}
-.nokta.acik{background:var(--green);box-shadow:0 0 8px rgba(74,222,128,.7)}
-.nokta.kapali{background:var(--red)}
-
-.profil{position:relative;margin-right:max(0px,calc(150px - 8vw))}
-.chip-profil{display:flex;align-items:center;gap:11px;padding:8px 18px 8px 8px;border-radius:15px;background:var(--panel);border:1px solid var(--line);transition:.15s}
-.chip-profil:hover{border-color:var(--gold-d);background:var(--panel2)}
-.yuz{width:38px;height:38px;border-radius:9px;image-rendering:pixelated;background:#222;display:block}
-.chip-profil b{font-weight:700;font-size:15px}
-.menu{position:absolute;right:0;top:calc(100% + 8px);min-width:200px;padding:6px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.6);display:none;z-index:20}
-.menu.on{display:block}
-.menu button{display:block;width:100%;text-align:left;padding:11px 14px;border-radius:9px;font-size:14px}
-.menu button:hover{background:var(--panel2)}
-
-.sahne{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;min-height:0}
-.donen{display:flex;align-items:center;justify-content:center;gap:clamp(20px,6vw,96px);width:100%;height:min(56vh,540px)}
-.ok{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:rgba(10,11,16,.7);font-size:22px;display:grid;place-items:center;flex:none;transition:.15s}
-.ok:hover{border-color:var(--gold);color:var(--gold-h)}
-.pencere{position:relative;height:100%;width:min(640px,56vw)}
-
-.slayt{
-  position:absolute;top:0;height:100%;left:50%;translate:-50% 0;scale:.94;opacity:0;pointer-events:none;
-  border-radius:24px;overflow:hidden;background:#0d0f14 center/cover no-repeat;border:1px solid var(--line);
-  cursor:pointer;transition:opacity .45s ease,scale .45s ease;
-}
-.slayt.on{opacity:1;scale:1;pointer-events:auto;box-shadow:0 30px 70px rgba(0,0,0,.6),0 0 60px rgba(212,167,44,.07)}
-.slayt.kisa{aspect-ratio:9/16}
-.slayt.hesap{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px;
-  background:radial-gradient(500px 300px at 50% 0%,rgba(212,167,44,.16),transparent 70%),linear-gradient(180deg,#171a23,#0f1118)}
-.h-av{position:relative;width:140px;height:140px;border-radius:50%;border:3px solid var(--gold);background:var(--panel2);display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:56px;color:var(--gold);overflow:hidden;margin-bottom:8px;box-shadow:0 0 0 8px rgba(212,167,44,.1)}
-.h-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.hesap h2{font-family:var(--display);font-weight:800;font-size:clamp(28px,3.4vw,42px);line-height:1.1}
-.hesap .tag{color:var(--muted);font-size:16px}
-.hesap .git{margin-top:14px;padding:11px 22px;border-radius:12px;background:var(--gold);color:var(--ink);font-weight:700;font-size:14px}
-.oynatici{position:absolute;inset:0}
-.oynatici iframe{width:100%;height:100%;border:0;pointer-events:none;opacity:0;transition:opacity .4s}
-.slayt.oynuyor .oynatici iframe{opacity:1}
-.rozet{position:absolute;left:14px;bottom:18px;padding:6px 12px;border-radius:999px;background:rgba(7,8,11,.78);backdrop-filter:blur(6px);font-size:12px;font-weight:700}
-.slayt.sorun .rozet{background:var(--gold);color:var(--ink)}
-.zaman{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--gold);transform-origin:left;scale:0 1;display:none}
-.slayt.on .zaman{display:block;animation:zaman 5s linear forwards}
-.tek .zaman{display:none!important}
-@keyframes zaman{to{scale:1 1}}
-
-.noktalar{display:flex;gap:10px;height:10px}
-.noktalar i{width:9px;height:9px;border-radius:50%;background:#3a3e4d;transition:.25s;cursor:pointer}
-.noktalar i.on{width:26px;border-radius:6px;background:var(--gold)}
-
-.alt{display:flex;flex-direction:column;align-items:center;gap:16px}
-.ilerleme{width:min(560px,80vw);display:none;flex-direction:column;gap:8px;align-items:center}
-.ilerleme.on{display:flex}
-.cubuk{width:100%;height:8px;border-radius:5px;background:#0c0d13;border:1px solid var(--line);overflow:hidden}
-.cubuk i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold-d),var(--gold-h));transition:width .25s}
-.ilerleme span{font-size:13px;color:var(--muted)}
-.dugmeler{display:flex;align-items:center;gap:18px}
-.ikincil{width:190px;height:46px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:14px;font-weight:500;transition:.15s}
-.ikincil:hover{background:var(--panel2);border-color:var(--gold-d)}
-.oyna{width:260px;height:66px;border-radius:16px;background:var(--gold);color:var(--ink);font-family:var(--display);font-weight:800;font-size:26px;letter-spacing:.5px;box-shadow:0 12px 40px rgba(212,167,44,.28);transition:.15s}
-.oyna:hover{background:var(--gold-h);translate:0 -2px}
-.oyna:disabled{background:var(--gold-d);color:#2a2008;box-shadow:none;translate:0 0;cursor:default;font-size:19px}
-
-/* ---- pencereler ---- */
-.perde{position:fixed;inset:0;background:rgba(3,3,6,.66);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;z-index:40}
-.perde.on{display:flex}
-.kutu{width:min(460px,92vw);padding:28px 30px;border-radius:24px;background:linear-gradient(180deg,#171a23,#10121a);border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.6);animation:giris .35s cubic-bezier(.2,.8,.2,1) both}
-.kutu h3{font-family:var(--display);font-weight:800;font-size:22px;margin-bottom:6px}
-.kutu p.alt-yazi{color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:18px}
-.skin-onizle{display:flex;align-items:center;gap:18px;margin-bottom:18px}
-.skin-onizle .yuz{width:96px;height:96px;border-radius:16px;border:2px solid var(--gold)}
-.skin-onizle b{font-size:18px;display:block}
-.skin-onizle small{color:var(--muted);font-size:13px}
-.satir{display:flex;gap:10px;margin-top:14px}
-.satir button{flex:1;height:44px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:14px;font-weight:500}
-.satir button:hover{border-color:var(--gold-d)}
-.satir button.vurgu{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:700}
-.satir button.vurgu:hover{background:var(--gold-h)}
-.satir button.tehlike:hover{border-color:var(--red);color:var(--red)}
-.baslik-kucuk{font-size:13px;color:var(--muted);margin:16px 0 8px}
-.ramlar{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.ramlar button{height:42px;border-radius:11px;background:#0c0d13;border:1px solid var(--line);font-weight:700;font-size:14px;color:var(--muted)}
-.ramlar button.on{border-color:var(--gold);color:var(--text);background:rgba(212,167,44,.12)}
-.kapat-satir{margin-top:20px}
-.bildirim{position:fixed;left:50%;bottom:26px;translate:-50% 0;padding:12px 20px;border-radius:12px;background:#1b1e29;border:1px solid var(--line);font-size:14px;z-index:60;display:none;max-width:80vw;text-align:center}
-.bildirim.on{display:block}
-
-@media (max-height:720px){.donen{height:48vh}.oyna{height:58px}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.pywebview-drag-region{-webkit-app-region:drag}.pywebview-drag-region a,.pywebview-drag-region .profil,.win{-webkit-app-region:no-drag}
-.surum-sec{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
-.surum-sec select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
-.ilerleme.on{position:fixed;inset:0;z-index:30;justify-content:center;gap:18px;padding-top:34vh;background:url(logo.png) center 34%/min(360px,60vw) no-repeat,#07080b}
+  :root{ --bg:#141414; --panel:#1c1c1c; --ink:#f3f3f0; --ink-dim:#9a9a94; --line:#2c2c2c; --gold:#f0c23e; --gold-deep:#caa230; }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,Segoe UI,Inter,sans-serif; height:100vh; display:flex; overflow:hidden;}
+  nav{width:190px; background:#0f0f0f; border-right:2px solid var(--gold); display:flex; flex-direction:column; padding:18px 0; -webkit-app-region:drag;}
+  .brand{font-weight:700; font-size:18px; color:var(--gold); padding:0 20px 20px; letter-spacing:.02em;}
+  .nav-item{-webkit-app-region:no-drag; display:flex; align-items:center; gap:10px; padding:12px 20px; cursor:pointer; color:var(--ink-dim); font-size:14px; font-weight:500; border-left:3px solid transparent;}
+  .nav-item:hover{color:var(--ink); background:rgba(240,194,62,.06);}
+  .nav-item.active{color:var(--gold); border-left-color:var(--gold); background:rgba(240,194,62,.08);}
+  main{flex:1; padding:30px 36px; overflow-y:auto; -webkit-app-region:drag;}
+  main > *{-webkit-app-region:no-drag;}
+  .view{display:none;} .view.active{display:block;}
+  h1{font-size:21px; margin:0 0 6px;}
+  .sub{color:var(--ink-dim); font-size:13.5px; margin:0 0 26px;}
+  button{font-family:inherit; cursor:pointer;}
+  .btn{padding:13px 22px; border-radius:8px; border:none; background:var(--gold); color:#1a1407; font-weight:700; font-size:14.5px;}
+  .btn.ghost{background:transparent; border:1px solid var(--line); color:var(--ink);}
+  .btn.small{padding:9px 16px; font-size:13px;}
+  .btn:disabled{opacity:.5;}
+  .who{display:none; align-items:center; gap:10px; margin-bottom:16px; font-size:13.5px; color:var(--ink-dim);}
+  .who a{color:var(--ink-dim); text-decoration:underline; cursor:pointer; font-size:12px;}
+  .bar{height:7px; background:var(--panel); border:1px solid var(--line); border-radius:4px; overflow:hidden; margin-top:14px; display:none; max-width:360px;}
+  .bar div{height:100%; width:0%; background:var(--gold); transition:width .2s;}
+  .status{font-size:12.5px; color:var(--ink-dim); margin-top:8px; min-height:16px;}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:22px; max-width:480px;}
+  .card + .card{margin-top:14px;}
+  .row{display:flex; justify-content:space-between; align-items:center; gap:14px;}
+  .muted{color:var(--ink-dim); font-size:13.5px;}
+  .credit{display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line); font-size:14px;}
+  .credit span:last-child{color:var(--gold);}
+  input[type=range]{accent-color:var(--gold); width:220px;}
+  .mod-name{font-family:monospace; font-size:13px; color:var(--gold); word-break:break-all;}
 </style>
 </head>
 <body>
 
-<div class="win" id="win">
-  <button type="button" id="w-min" title="Küçült" aria-label="Küçült">&#8211;</button>
-  <button type="button" id="w-tam" title="Tam ekran / pencere" aria-label="Tam ekran">&#9633;</button>
-  <button type="button" class="kapat" id="w-kapat" title="Kapat" aria-label="Kapat">&#10005;</button>
-</div>
+  <nav>
+    <div class="brand">Xlax</div>
+    <div class="nav-item active" data-view="oyna">Oyna</div>
+    <div class="nav-item" data-view="mod">Mod</div>
+    <div class="nav-item" data-view="magaza">Mağaza</div>
+    <div class="nav-item" data-view="site">Site</div>
+    <div class="nav-item" data-view="gorunum">Görünüm</div>
+    <div class="nav-item" data-view="yapimcilar">Yapımcılar</div>
+    <div class="nav-item" data-view="ayarlar">Ayarlar</div>
+  </nav>
 
-<!-- GİRİŞ -->
-<section id="auth" class="on">
-  <div class="kart">
-    <img class="logo" src="logo.png" alt="Xlax MC">
-    <div class="sekmeler" role="tablist">
-      <button type="button" id="t-giris" class="on">Giriş yap</button>
-      <button type="button" id="t-kayit">Hesap oluştur</button>
-    </div>
+  <main>
 
-    <form id="f-giris" class="on" autocomplete="off">
-      <label class="alan">Kullanıcı adı<input class="girdi" id="g-nick" maxlength="16" spellcheck="false"></label>
-      <label class="alan">Şifre<input class="girdi" id="g-sifre" type="password"></label>
-      <button class="altin" type="submit">Giriş yap</button>
-    </form>
+    <section class="view active" id="view-oyna">
+      <h1>Oyna</h1>
+      <p class="sub">Giriş yap, Xlax'a doğrudan bağlan.</p>
+      <div class="who" id="who"></div>
+      <button class="btn" id="loginBtn">Microsoft ile giriş yap</button>
+      <button class="btn" id="playBtn" style="display:none;">Oyna</button>
+      <div class="bar" id="bar"><div id="barFill"></div></div>
+      <div class="status" id="status"></div>
 
-    <form id="f-kayit" autocomplete="off">
-      <label class="alan">Kullanıcı adı (oyundaki adın)<input class="girdi" id="k-nick" maxlength="16" spellcheck="false"></label>
-      <label class="alan">Şifre<input class="girdi" id="k-sifre" type="password"></label>
-      <label class="alan">Şifre tekrar<input class="girdi" id="k-sifre2" type="password"></label>
-      <div>
-        <div class="baslik-kucuk" style="margin:0 0 8px">Cinsiyet</div>
-        <div class="chipler">
-          <label class="chip"><input type="radio" name="cins" value="erkek"><span>Erkek</span></label>
-          <label class="chip"><input type="radio" name="cins" value="kadin"><span>Kadın</span></label>
-          <label class="chip"><input type="radio" name="cins" value="yok" checked><span>Belirtmek istemiyorum</span></label>
+      <div class="card" style="margin-top:28px; max-width:360px; overflow:hidden; padding:0;">
+        <div style="height:150px; background:linear-gradient(160deg, var(--panel), #2a2214); display:flex; align-items:center; justify-content:center; color:var(--gold); font-weight:700; font-size:15px;">Xlax MC</div>
+        <div style="padding:16px;">
+          <button class="btn small" id="instaBtn" style="width:100%;">Instagram'da Aç</button>
         </div>
       </div>
-      <button class="altin" type="submit">Hesap oluştur</button>
-    </form>
+    </section>
 
-    <div class="hata" id="a-hata" role="alert"></div>
-    <div class="not">Hesabın bu bilgisayarda saklanır.</div>
-  </div>
-</section>
-
-<!-- ANA EKRAN -->
-<section id="main">
-  <header class="ust pywebview-drag-region">
-    <a class="kanal" id="kanal" style="cursor:pointer">
-      <div class="k-av" id="k-av"><span id="k-bas">K</span></div>
-      <div>
-        <div class="k-ad" id="k-ad">Kerem Kartal</div>
-        <div class="k-durum"><i class="nokta" id="s-nokta"></i><span id="s-yazi">Sunucu durumu alınıyor</span></div>
+    <section class="view" id="view-mod">
+      <h1>Mod</h1>
+      <p class="sub">Bir .jar mod dosyası seç — oyun Fabric ile açılır ve modu otomatik yükler.</p>
+      <div class="card">
+        <div class="muted" style="margin-bottom:10px;">Seçili mod:</div>
+        <div class="mod-name" id="modName">yok</div>
+        <div style="margin-top:16px; display:flex; gap:10px;">
+          <button class="btn small" id="selectModBtn">Mod Seç (.jar)</button>
+          <button class="btn ghost small" id="clearModBtn">Kaldır</button>
+        </div>
       </div>
-    </a>
-    <div class="profil">
-      <button type="button" class="chip-profil" id="profil-btn">
-        <img class="yuz" id="p-yuz" alt="">
-        <b id="p-nick"></b>
-      </button>
-      <div class="menu" id="menu">
-        <button type="button" id="m-skin">Skin değiştir</button>
-        <button type="button" id="m-ayar">Ayarlar</button>
-        <button type="button" id="m-cikis">Çıkış yap</button>
+      <div class="card">
+        <button class="btn ghost small" id="openModsBtn">Mods Klasörünü Aç</button>
       </div>
-    </div>
-  </header>
+    </section>
 
-  <div class="sahne">
-    <div class="donen">
-      <button type="button" class="ok" id="geri" aria-label="Önceki">&#8249;</button>
-      <div class="pencere" id="pencere"></div>
-      <button type="button" class="ok" id="ileri" aria-label="Sonraki">&#8250;</button>
-    </div>
-    <div class="noktalar" id="noktalar"></div>
-  </div>
+    <section class="view" id="view-magaza">
+      <h1>Mağaza</h1>
+      <p class="sub">Yakında.</p>
+      <div class="card"><p class="muted" style="margin:0;">Mağaza henüz hazır değil.</p></div>
+    </section>
 
-  <div class="alt">
-    <div class="ilerleme" id="ilerleme">
-      <div class="cubuk"><i id="cubuk"></i></div>
-      <span id="i-yazi">Hazırlanıyor</span>
-    </div>
-    <label class="surum-sec">Sürüm <select id="surum"></select></label>
-    <div class="dugmeler">
-      <button type="button" class="ikincil" id="b-ayar">Ayarlar</button>
-      <button type="button" class="oyna" id="oyna">OYNA!</button>
-      <button type="button" class="ikincil" id="b-skin">Skin değiştir</button>
-    </div>
-  </div>
-</section>
+    <section class="view" id="view-site">
+      <h1>Site</h1>
+      <p class="sub">Xlax'ın web sitesini varsayılan tarayıcında aç.</p>
+      <button class="btn" id="openSiteBtn">Siteyi Aç</button>
+    </section>
 
-<!-- SKİN PENCERESİ -->
-<div class="perde" id="skin-perde">
-  <div class="kutu">
-    <h3>Skin değiştir</h3>
-    <p class="alt-yazi">64x64 boyutunda bir skin PNG'si seç. Skinin yüzü profil resmin olur. Skin seçmezsen cinsiyetine göre Steve veya Alex kullanılır.</p>
-    <div class="skin-onizle">
-      <img class="yuz" id="sk-yuz" alt="">
-      <div><b id="sk-nick"></b><small id="sk-not"></small></div>
-    </div>
-    <div class="baslik-kucuk" style="margin-top:0">Cinsiyet</div>
-    <div class="chipler" id="sk-cins">
-      <label class="chip"><input type="radio" name="skcins" value="erkek"><span>Erkek</span></label>
-      <label class="chip"><input type="radio" name="skcins" value="kadin"><span>Kadın</span></label>
-      <label class="chip"><input type="radio" name="skcins" value="yok"><span>Belirtmek istemiyorum</span></label>
-    </div>
-    <input type="file" id="sk-dosya" accept="image/png" hidden>
-    <div class="satir">
-      <button type="button" class="vurgu" id="sk-yukle">Skin yükle</button>
-      <button type="button" class="tehlike" id="sk-kaldir">Skini kaldır</button>
-    </div>
-    <div class="hata" id="sk-hata" role="alert" style="margin-top:12px"></div>
-    <div class="satir kapat-satir" style="margin-top:6px"><button type="button" id="sk-kapat">Kapat</button></div>
-  </div>
-</div>
+    <section class="view" id="view-gorunum">
+      <h1>Görünüm</h1>
+      <p class="sub">Minecraft hesabının resmi skin'ini değiştir.</p>
+      <div class="card"><p class="muted" style="margin:0;">Yakında.</p></div>
+    </section>
 
-<!-- AYARLAR PENCERESİ -->
-<div class="perde" id="ayar-perde">
-  <div class="kutu">
-    <h3>Ayarlar</h3>
-    <p class="alt-yazi">Oyun için ayrılacak bellek. Bilgisayarında 8 GB RAM varsa 3 veya 4 GB iyi çalışır.</p>
-    <div class="ramlar" id="ramlar">
-      <button type="button" data-r="2">2 GB</button>
-      <button type="button" data-r="3">3 GB</button>
-      <button type="button" data-r="4">4 GB</button>
-      <button type="button" data-r="6">6 GB</button>
-      <button type="button" data-r="8">8 GB</button>
-    </div>
-    <div class="satir">
-      <button type="button" class="vurgu" id="a-modekle">Mod ekle</button>
-      <button type="button" id="a-mods">Mods klasörünü aç</button>
-    </div>
-    <div class="satir">
-      <button type="button" id="a-klasor">Oyun klasörünü aç</button>
-      <button type="button" class="tehlike" id="a-cikis">Çıkış yap</button>
-    </div>
-    <div class="satir kapat-satir"><button type="button" id="a-kapat">Kapat</button></div>
-  </div>
-</div>
+    <section class="view" id="view-yapimcilar">
+      <h1>Yapımcılar</h1>
+      <div class="card">
+        <div class="credit"><span>Proje Sahibi</span><span>sen :)</span></div>
+        <div class="credit"><span>Launcher</span><span>Electron + minecraft-launcher-core</span></div>
+      </div>
+    </section>
 
-<div class="bildirim" id="bildirim" role="status"></div>
+    <section class="view" id="view-ayarlar">
+      <h1>Ayarlar</h1>
+      <div class="card">
+        <div class="row">
+          <div><div>Maksimum RAM</div><div class="muted" id="ramLabel">4 GB</div></div>
+          <input type="range" id="ramSlider" min="2" max="12" step="1" value="4">
+        </div>
+      </div>
+    </section>
+
+  </main>
 
 <script>
-const $ = s => document.querySelector(s);
-const API = () => window.pywebview && window.pywebview.api;
-
-/* ================= Steve ve Alex yüzleri ================= */
-const PAL = {h:'#2e2117', s:'#b98a69', d:'#9a6b4c', w:'#ffffff', e:'#43398a', b:'#6b432b',
-             a:'#b9622b', k:'#e2b595', g:'#3f8f4f', m:'#b97b66'};
-const STEVE = ['hhhhhhhh','hhhhhhhh','hssssssh','ssssssss','swessews','sssddsss','sbbbbbbs','ssbbbbss'];
-const ALEX  = ['aaaaaaaa','aaaaaaaa','aakkkkaa','akkkkkka','awgkkgwa','akkkkkka','akkmmkka','akkkkkka'];
-
-function buyut(kaynakCanvas){
-  const b = document.createElement('canvas'); b.width = b.height = 64;
-  const x = b.getContext('2d'); x.imageSmoothingEnabled = false;
-  x.drawImage(kaynakCanvas, 0, 0, 64, 64);
-  return b.toDataURL('image/png');
-}
-function yuzCiz(satirlar){
-  const c = document.createElement('canvas'); c.width = c.height = 8;
-  const x = c.getContext('2d');
-  satirlar.forEach((r, y) => [...r].forEach((ch, i) => { x.fillStyle = PAL[ch]; x.fillRect(i, y, 1, 1); }));
-  return buyut(c);
-}
-const YUZ = { steve: yuzCiz(STEVE), alex: yuzCiz(ALEX) };
-
-function varsayilanYuz(p){
-  if (p.cinsiyet === 'erkek') return YUZ.steve;
-  if (p.cinsiyet === 'kadin') return YUZ.alex;
-  let t = 0; for (const ch of p.nick) t += ch.charCodeAt(0);
-  return (t % 2) ? YUZ.alex : YUZ.steve;
-}
-
-/* ================= Durum ================= */
-let P = null;               // giriş yapan oyuncunun profili
-let slaytlar = [], cur = 0, zamanlayici = null, oyuncu = null;
-let ytIstendi = false, ytKuyruk = [];
-let oynuyor = false;
-
-function bildir(metin){
-  const b = $('#bildirim'); b.textContent = metin; b.classList.add('on');
-  clearTimeout(bildir.t); bildir.t = setTimeout(() => b.classList.remove('on'), 4000);
-}
-
-/* ================= Pencere düğmeleri ================= */
-$('#w-min').onclick  = () => API() && API().pencere_kucult();
-$('#w-tam').onclick  = () => API() && API().pencere_tam_ekran();
-$('#w-kapat').onclick = () => API() && API().pencere_kapat();
-
-/* ================= Giriş / kayıt ================= */
-function sekme(giris){
-  $('#t-giris').classList.toggle('on', giris);
-  $('#t-kayit').classList.toggle('on', !giris);
-  $('#f-giris').classList.toggle('on', giris);
-  $('#f-kayit').classList.toggle('on', !giris);
-  $('#a-hata').textContent = '';
-}
-$('#t-giris').onclick = () => sekme(true);
-$('#t-kayit').onclick = () => sekme(false);
-
-$('#f-giris').addEventListener('submit', async e => {
-  e.preventDefault();
-  const r = await API().giris_yap($('#g-nick').value, $('#g-sifre').value);
-  if (!r.ok) { $('#a-hata').textContent = r.hata; return; }
-  $('#g-sifre').value = '';
-  anaEkran(r.profil);
-});
-
-$('#f-kayit').addEventListener('submit', async e => {
-  e.preventDefault();
-  if ($('#k-sifre').value !== $('#k-sifre2').value) { $('#a-hata').textContent = 'Şifreler aynı değil.'; return; }
-  const cins = document.querySelector('input[name=cins]:checked').value;
-  const r = await API().kayit_ol($('#k-nick').value, $('#k-sifre').value, cins);
-  if (!r.ok) { $('#a-hata').textContent = r.hata; return; }
-  ['#k-sifre', '#k-sifre2'].forEach(s => $(s).value = '');
-  anaEkran(r.profil);
-});
-
-function cikis(){
-  API().cikis_yap();
-  P = null;
-  kapatPencereler();
-  $('#menu').classList.remove('on');
-  clearTimeout(zamanlayici); oynaticiyiKapat();
-  $('#main').classList.remove('on');
-  $('#auth').classList.add('on');
-  $('#g-sifre').value = ''; $('#a-hata').textContent = '';
-  sekme(true);
-}
-
-/* ================= Ana ekran ================= */
-function profilCiz(){
-  const yuz = P.yuz || varsayilanYuz(P);
-  $('#p-yuz').src = yuz; $('#p-nick').textContent = P.nick;
-  $('#sk-yuz').src = yuz; $('#sk-nick').textContent = P.nick;
-  $('#sk-not').textContent = P.yuz ? 'Kendi skinin kullanılıyor' : ((P.cinsiyet === 'kadin' || (P.cinsiyet === 'yok' && yuz === YUZ.alex)) ? 'Varsayılan: Alex' : 'Varsayılan: Steve');
-  document.querySelector(`input[name=skcins][value=${P.cinsiyet}]`).checked = true;
-  document.querySelectorAll('#ramlar button').forEach(b => b.classList.toggle('on', b.dataset.r === P.ram));
-}
-
-async function anaEkran(profil){
-  P = profil;
-  $('#auth').classList.remove('on');
-  $('#main').classList.add('on');
-  profilCiz();
-  surumDoldur();
-  slaytlariKur({ ad: $('#k-ad').textContent, avatar: '', url: '', shorts: [] }); // önce yalnızca hesap görünsün
-  const k = await API().kanal_bilgisi();
-  if (!P) return;
-  slaytlariKur(k);
-  durumYenile();
-}
-
-function avatarKoy(kap, bas, url){
-  kap.querySelectorAll('img').forEach(i => i.remove());
-  bas.textContent = (kap.dataset.ad || 'K').trim().charAt(0).toUpperCase();
-  if (!url) return;
-  const img = new Image(); img.referrerPolicy = 'no-referrer'; img.alt = '';
-  img.onload = () => kap.appendChild(img);
-}
-
-function slaytlariKur(k){
-  clearTimeout(zamanlayici); oynaticiyiKapat();
-  $('#k-ad').textContent = k.ad;
-  $('#k-av').dataset.ad = k.ad; avatarKoy($('#k-av'), $('#k-bas'), k.avatar);
-  $('#kanal').onclick = () => k.url && API().url_ac(k.url);
-
-  const pc = $('#pencere'); pc.innerHTML = ''; slaytlar = [];
-
-  const h = document.createElement('div'); h.className = 'slayt hesap';
-  h.innerHTML = `<div class="h-av" id="h-av" data-ad=""><span id="h-bas">K</span></div>
-    <h2></h2><div class="tag">YouTube kanalım</div><div class="git">Kanalı aç</div><i class="zaman"></i>`;
-  h.querySelector('h2').textContent = k.ad;
-  h.querySelector('#h-av').dataset.ad = k.ad;
-  h.onclick = () => k.url && API().url_ac(k.url);
-  pc.appendChild(h);
-  avatarKoy(h.querySelector('#h-av'), h.querySelector('#h-bas'), k.avatar);
-  slaytlar.push({ el: h, tip: 'hesap' });
-
-  (k.shorts || []).forEach(id => {
-    const s = document.createElement('div'); s.className = 'slayt kisa';
-    s.style.backgroundImage = `url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)`;
-    s.innerHTML = '<div class="oynatici"></div><span class="rozet">Shorts</span><i class="zaman"></i>';
-    s.onclick = () => API().url_ac(`https://www.youtube.com/shorts/${id}`);
-    pc.appendChild(s);
-    slaytlar.push({ el: s, tip: 'kisa', id });
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      item.classList.add('active');
+      document.getElementById('view-' + item.dataset.view).classList.add('active');
+    });
   });
 
-  const n = $('#noktalar'); n.innerHTML = '';
-  slaytlar.forEach((_, i) => { const d = document.createElement('i'); d.onclick = () => goster(i); n.appendChild(d); });
-  pc.classList.toggle('tek', slaytlar.length === 1);
-  $('#geri').style.visibility = $('#ileri').style.visibility = slaytlar.length > 1 ? 'visible' : 'hidden';
-  goster(0);
-}
+  let auth = null;
+  const loginBtn = document.getElementById('loginBtn');
+  const playBtn = document.getElementById('playBtn');
+  const who = document.getElementById('who');
+  const bar = document.getElementById('bar');
+  const barFill = document.getElementById('barFill');
+  const statusEl = document.getElementById('status');
 
-function goster(i){
-  clearTimeout(zamanlayici); oynaticiyiKapat();
-  cur = (i + slaytlar.length) % slaytlar.length;
-  slaytlar.forEach((s, j) => s.el.classList.toggle('on', j === cur));
-  document.querySelectorAll('#noktalar i').forEach((d, j) => d.classList.toggle('on', j === cur));
-  const s = slaytlar[cur];
-  if (s.tip === 'kisa') ytBaslat(s);
-  if (slaytlar.length > 1) zamanlayici = setTimeout(() => goster(cur + 1), 5000);
-}
-$('#geri').onclick  = () => goster(cur - 1);
-$('#ileri').onclick = () => goster(cur + 1);
+  function showLoggedIn(a) {
+    auth = a;
+    who.style.display = 'flex';
+    who.innerHTML = 'Giriş yapıldı: ' + a.name + ' <a id="logoutLink">çıkış yap</a>';
+    document.getElementById('logoutLink').addEventListener('click', async () => {
+      await window.xlax.logout();
+      location.reload();
+    });
+    loginBtn.style.display = 'none';
+    playBtn.style.display = 'block';
+  }
 
-/* ---- YouTube: 3 saniyelik kısa oynatma ---- */
-function ytHazir(f){
-  if (window.YT && YT.Player) return f();
-  ytKuyruk.push(f);
-  if (ytIstendi) return;
-  ytIstendi = true;
-  const t = document.createElement('script');
-  t.src = 'https://www.youtube.com/iframe_api';
-  t.onerror = () => { ytIstendi = false; };
-  document.head.appendChild(t);
-}
-window.onYouTubeIframeAPIReady = () => ytKuyruk.splice(0).forEach(f => f());
+  // açılışta sessiz giriş dene
+  window.xlax.tryAutoLogin().then(a => { if (a) showLoggedIn(a); });
 
-function ytBaslat(s){
-  const kap = s.el.querySelector('.oynatici');
-  s.el.classList.remove('oynuyor', 'sorun');
-  s.el.querySelector('.rozet').textContent = 'Shorts';
-  ytHazir(() => {
-    if (slaytlar[cur] !== s) return;
-    kap.innerHTML = '<div></div>';
-    let basladi = false;
-    const sorun = () => { s.el.classList.add('sorun'); s.el.querySelector('.rozet').textContent = "YouTube'da izle"; };
+  loginBtn.addEventListener('click', async () => {
+    loginBtn.disabled = true;
+    statusEl.textContent = 'Tarayıcıda Microsoft girişini tamamla...';
     try {
-      oyuncu = new YT.Player(kap.firstChild, {
-        videoId: s.id, width: '100%', height: '100%',
-        playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, modestbranding: 1,
-                      playsinline: 1, rel: 0, mute: 1, start: 1, origin: location.origin },
-        events: {
-          onReady: e => { e.target.mute(); e.target.playVideo(); },
-          onStateChange: e => {
-            if (e.data === 1 && !basladi) {          // oynamaya başladı
-              basladi = true;
-              s.el.classList.add('oynuyor');
-              setTimeout(() => { try { e.target.pauseVideo(); } catch (_) {} }, 3000);   // 3 saniye sonra durdur
-            }
-          },
-          onError: sorun
-        }
-      });
-    } catch (_) { sorun(); }
+      const a = await window.xlax.login();
+      showLoggedIn(a);
+      statusEl.textContent = '';
+    } catch (e) {
+      statusEl.textContent = 'Giriş başarısız, tekrar dene.';
+      loginBtn.disabled = false;
+    }
   });
-}
-function oynaticiyiKapat(){
-  try { oyuncu && oyuncu.destroy(); } catch (_) {}
-  oyuncu = null;
-  slaytlar.forEach(s => { s.el.classList.remove('oynuyor'); const k = s.el.querySelector('.oynatici'); if (k) k.innerHTML = ''; });
-}
 
-/* ---- sunucu durumu ---- */
-async function durumYenile(){
-  if (!P || !API()) return;
-  const d = await API().sunucu_durumu();
-  const nokta = $('#s-nokta'), yazi = $('#s-yazi');
-  nokta.className = 'nokta';
-  if (d.acik === true){ nokta.classList.add('acik'); yazi.textContent = `${d.oyuncu} oyuncu oyunda`; }
-  else if (d.acik === false){ nokta.classList.add('kapali'); yazi.textContent = 'Sunucu kapalı'; }
-  else { yazi.textContent = 'Sunucu durumu alınamadı'; }
-}
-setInterval(durumYenile, 30000);
-
-/* ---- profil menüsü ---- */
-$('#profil-btn').onclick = e => { e.stopPropagation(); $('#menu').classList.toggle('on'); };
-document.addEventListener('click', () => $('#menu').classList.remove('on'));
-function kapatPencereler(){ $('#skin-perde').classList.remove('on'); $('#ayar-perde').classList.remove('on'); }
-function skinAc(){ $('#sk-hata').textContent = ''; $('#skin-perde').classList.add('on'); }
-function ayarAc(){ $('#ayar-perde').classList.add('on'); }
-$('#m-skin').onclick = skinAc; $('#b-skin').onclick = skinAc;
-$('#m-ayar').onclick = ayarAc; $('#b-ayar').onclick = ayarAc;
-$('#m-cikis').onclick = cikis; $('#a-cikis').onclick = cikis;
-$('#sk-kapat').onclick = kapatPencereler; $('#a-kapat').onclick = kapatPencereler;
-document.querySelectorAll('.perde').forEach(p => p.addEventListener('click', e => { if (e.target === p) kapatPencereler(); }));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') kapatPencereler(); });
-
-/* ---- skin ---- */
-function skinOku(dosya){
-  return new Promise((coz, red) => {
-    if (!dosya) return red(new Error('Dosya seçilmedi.'));
-    if (dosya.type !== 'image/png') return red(new Error('Skin dosyası PNG olmalı.'));
-    if (dosya.size > 300 * 1024) return red(new Error('Dosya çok büyük. Normal bir skin 10 KB civarıdır.'));
-    const fr = new FileReader();
-    fr.onerror = () => red(new Error('Dosya okunamadı.'));
-    fr.onload = () => {
-      const img = new Image();
-      img.onerror = () => red(new Error('Görsel okunamadı.'));
-      img.onload = () => {
-        if (img.width !== 64 || (img.height !== 64 && img.height !== 32))
-          return red(new Error('Skin 64x64 (veya 64x32) boyutunda olmalı.'));
-        const c = document.createElement('canvas'); c.width = c.height = 8;
-        const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-        x.drawImage(img, 8, 8, 8, 8, 0, 0, 8, 8);      // yüz
-        x.drawImage(img, 40, 8, 8, 8, 0, 0, 8, 8);     // şapka/saç katmanı
-        coz({ png: String(fr.result).split(',')[1], yuz: buyut(c) });
-      };
-      img.src = fr.result;
-    };
-    fr.readAsDataURL(dosya);
+  playBtn.addEventListener('click', async () => {
+    playBtn.disabled = true;
+    bar.style.display = 'block';
+    window.xlax.onProgress((p) => {
+      statusEl.textContent = p.task || 'Hazırlanıyor...';
+      if (p.total) barFill.style.width = Math.min(100, (p.task / p.total) * 100) + '%';
+    });
+    window.xlax.onClosed(() => { playBtn.disabled = false; statusEl.textContent = 'Oyun kapatıldı.'; });
+    try { await window.xlax.play(auth); }
+    catch (e) { statusEl.textContent = 'Hata: ' + e.message; playBtn.disabled = false; }
   });
-}
-$('#sk-yukle').onclick = () => { $('#sk-dosya').value = ''; $('#sk-dosya').click(); };
-$('#sk-dosya').onchange = async e => {
-  $('#sk-hata').textContent = '';
-  try {
-    const s = await skinOku(e.target.files[0]);
-    const r = await API().skin_kaydet(s.png, s.yuz);
-    if (!r.ok) throw new Error(r.hata || 'Skin kaydedilemedi.');
-    P = r.profil; profilCiz(); bildir('Skin güncellendi.');
-  } catch (err) { $('#sk-hata').textContent = err.message; }
-};
-$('#sk-kaldir').onclick = async () => {
-  const r = await API().skin_kaldir();
-  if (r.ok){ P = r.profil; profilCiz(); bildir('Skin kaldırıldı.'); }
-};
-document.querySelectorAll('input[name=skcins]').forEach(i => i.onchange = async () => {
-  const r = await API().cinsiyet_kaydet(i.value);
-  if (r.ok){ P = r.profil; profilCiz(); }
-});
 
-/* ---- ayarlar ---- */
-document.querySelectorAll('#ramlar button').forEach(b => b.onclick = async () => {
-  const r = await API().ram_kaydet(b.dataset.r);
-  if (r.ok){ P = r.profil; profilCiz(); }
-});
-$('#a-mods').onclick = () => API().mods_ac();
-$('#a-modekle').onclick = async () => { const n = await API().mod_ekle(); if (n) bildir(n + ' mod eklendi.'); };
-$('#a-klasor').onclick = () => API().klasor_ac();
+  // --- Mod ---
+  const modName = document.getElementById('modName');
+  function refreshModLabel(cfg) { modName.textContent = cfg.selectedModPath ? cfg.selectedModPath.split(/[\\/]/).pop() : 'yok'; }
+  window.xlax.getSettings().then(refreshModLabel);
+  document.getElementById('selectModBtn').addEventListener('click', async () => refreshModLabel(await window.xlax.selectMod()));
+  document.getElementById('clearModBtn').addEventListener('click', async () => refreshModLabel(await window.xlax.clearMod()));
+  document.getElementById('openModsBtn').addEventListener('click', () => window.xlax.openModsFolder());
 
-async function surumDoldur(){
-  const liste = await API().surumler();
-  if (!P) return;
-  if (!liste.includes(P.surum)) liste.unshift(P.surum);
-  $('#surum').replaceChildren(...liste.map(v => new Option(v, v, false, v === P.surum)));
-}
-$('#surum').onchange = async e => {
-  const r = await API().surum_kaydet(e.target.value);
-  if (r.ok){ P = r.profil; bildir('Sürüm: ' + P.surum); }
-};
+  // --- Site ---
+  document.getElementById('openSiteBtn').addEventListener('click', () => window.xlax.openSite());
 
-/* ---- oyunu başlat ---- */
-$('#oyna').onclick = async () => {
-  if (oynuyor || !P) return;
-  const r = await API().oyna();
-  if (!r.ok){ bildir(r.hata || 'Oyun başlatılamadı.'); return; }
-  oynuyor = true;
-  $('#oyna').disabled = true; $('#oyna').textContent = 'Hazırlanıyor';
-  $('#cubuk').style.width = '0'; $('#ilerleme').classList.add('on');
-};
-window.launcherDurum = (metin, oran) => {
-  $('#i-yazi').textContent = metin;
-  if (oran >= 0) $('#cubuk').style.width = Math.min(100, Math.round(oran * 100)) + '%';
-};
-window.launcherBitti = (ok, mesaj) => {
-  $('#i-yazi').textContent = mesaj;
-  if (ok) $('#cubuk').style.width = '100%';
-  else bildir(mesaj);
-  setTimeout(() => {
-    oynuyor = false;
-    $('#oyna').disabled = false; $('#oyna').textContent = 'OYNA!';
-    $('#ilerleme').classList.remove('on');
-  }, ok ? 6000 : 1500);
-};
+  // --- Instagram kartı ---
+  document.getElementById('instaBtn').addEventListener('click', () => window.xlax.openInsta());
 
-/* ---- başlangıç ---- */
-(async () => {
-  const acik = await API().oturum();
-  if (acik) return anaEkran(acik);
-  const son = await API().son_kullanici();
-  if (son){ $('#g-nick').value = son; $('#g-sifre').focus(); } else { $('#g-nick').focus(); }
-})();
+  // --- Ayarlar (RAM) ---
+  const ramSlider = document.getElementById('ramSlider');
+  const ramLabel = document.getElementById('ramLabel');
+  window.xlax.getSettings().then(cfg => { ramSlider.value = cfg.maxRam || 4; ramLabel.textContent = (cfg.maxRam || 4) + ' GB'; });
+  ramSlider.addEventListener('input', () => { ramLabel.textContent = ramSlider.value + ' GB'; });
+  ramSlider.addEventListener('change', () => window.xlax.setMaxRam(Number(ramSlider.value)));
 </script>
 </body>
 </html>

@@ -1,6 +1,17 @@
 const { contextBridge, ipcRenderer } = require('electron');
-const adlar = ['pencere_kucult','pencere_tam_ekran','pencere_kapat','giris_yap','kayit_ol','cikis_yap','son_kullanici','oturum',
-  'kanal_bilgisi','url_ac','sunucu_durumu','skin_kaydet','skin_kaldir','cinsiyet_kaydet','ram_kaydet','klasor_ac','mod_ekle','mods_ac','oyna','surumler','surum_kaydet'];
-contextBridge.exposeInMainWorld('pywebview', {
-  api: Object.fromEntries(adlar.map(a => [a, (...x) => ipcRenderer.invoke('xlax', a, x)])),
+
+contextBridge.exposeInMainWorld('xlax', {
+  login: () => ipcRenderer.invoke('xlax:login'),
+  tryAutoLogin: () => ipcRenderer.invoke('xlax:tryAutoLogin'),
+  logout: () => ipcRenderer.invoke('xlax:logout'),
+  play: (authData) => ipcRenderer.invoke('xlax:play', authData),
+  onProgress: (cb) => ipcRenderer.on('xlax:progress', (_e, data) => cb(data)),
+  onClosed: (cb) => ipcRenderer.on('xlax:closed', () => cb()),
+  openSite: () => ipcRenderer.invoke('xlax:openSite'),
+  openInsta: () => ipcRenderer.invoke('xlax:openInsta'),
+  getSettings: () => ipcRenderer.invoke('xlax:getSettings'),
+  setMaxRam: (gb) => ipcRenderer.invoke('xlax:setMaxRam', gb),
+  selectMod: () => ipcRenderer.invoke('xlax:selectMod'),
+  clearMod: () => ipcRenderer.invoke('xlax:clearMod'),
+  openModsFolder: () => ipcRenderer.invoke('xlax:openModsFolder'),
 });
