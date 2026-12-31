@@ -59,7 +59,7 @@ ipcMain.handle('xlax:tryAutoLogin', async () => {
     const saved = JSON.parse(fs.readFileSync(AUTH_FILE, 'utf-8'));
     const authManager = new Auth('select_account');
     const xboxManager = await authManager.refresh(saved);
-    fs.writeFileSync(AUTH_FILE, xboxManager.save()); // yenilenen oturum anahtarını güncelle
+    fs.writeFileSync(AUTH_FILE, xboxManager.save());
     const token = await xboxManager.getMinecraft();
     return mapToken(token);
   } catch (e) {
@@ -100,7 +100,7 @@ ipcMain.handle('xlax:openModsFolder', () => {
 ipcMain.handle('xlax:openSite', () => { shell.openExternal(SITE_URL); });
 ipcMain.handle('xlax:openInsta', () => { shell.openExternal(INSTAGRAM_URL); });
 
-// ---------- Fabric kurulumu (gerektiğinde, bir kere) ----------
+// ---------- Fabric kurulumu ----------
 function httpGetJson(url) {
   return new Promise((resolve, reject) => {
     https.get(url, { headers: { 'User-Agent': 'XlaxLauncher' } }, (res) => {
@@ -123,7 +123,7 @@ function downloadFile(url, dest) {
   });
 }
 
-// ---------- Java 25: sisteme dokunmadan, launcher'a özel kendi kopyası ----------
+// ---------- Java 25 ----------
 const JRE_DIR = path.join(XLAX_DIR, 'jre25');
 function adoptiumOS() { return process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux'; }
 function adoptiumArch() { return process.arch === 'arm64' ? 'aarch64' : 'x64'; }
@@ -149,7 +149,7 @@ async function ensureJava25() {
   } else {
     await tar.x({ file: archivePath, cwd: tmpDir });
   }
-  const inner = fs.readdirSync(tmpDir)[0]; // ör. jdk-25.0.1+9-jre
+  const inner = fs.readdirSync(tmpDir)[0];
   if (fs.existsSync(JRE_DIR)) fs.rmSync(JRE_DIR, { recursive: true, force: true });
   fs.renameSync(path.join(tmpDir, inner), JRE_DIR);
   fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -157,14 +157,14 @@ async function ensureJava25() {
   return javaBin;
 }
 
-const FABRIC_INSTALLER_VER = '1.0.1'; // sabit, kararlı sürüm
+const FABRIC_INSTALLER_VER = '1.0.1';
 async function ensureFabricInstalled(mcVersion, javaBin) {
   const loaders = await httpGetJson(`https://meta.fabricmc.net/v2/versions/loader/${mcVersion}`);
   if (!loaders || !loaders.length) throw new Error('Bu Minecraft sürümü için Fabric loader bulunamadı: ' + mcVersion);
   const loaderVer = loaders[0].loader.version;
   const profileName = `fabric-loader-${loaderVer}-${mcVersion}`;
   const profileDir = path.join(XLAX_DIR, 'versions', profileName);
-  if (fs.existsSync(profileDir)) return profileName; // zaten kurulu
+  if (fs.existsSync(profileDir)) return profileName;
 
   const installerPath = path.join(XLAX_DIR, `fabric-installer-${FABRIC_INSTALLER_VER}.jar`);
   if (!fs.existsSync(installerPath)) {
