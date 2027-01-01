@@ -4,6 +4,7 @@ const os = require('os');
 const fs = require('fs');
 const https = require('https');
 const { execFile } = require('child_process');
+const net = require('net');
 const { Client } = require('minecraft-launcher-core');
 const { Auth } = require('msmc');
 const AdmZip = require('adm-zip');
@@ -34,7 +35,7 @@ const launcher = new Client();
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1040, height: 680, resizable: false, backgroundColor: '#161616',
+    width: 1040, height: 680, resizable: false, backgroundColor: '#161616', frame: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true },
   });
   win.setMenuBarVisibility(false);
@@ -43,7 +44,21 @@ function createWindow() {
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 
-// ---------- Giriş: ilk sefer interaktif, sonra sessiz oturum ----------
+ipcMain.handle('xlax:winMinimize', () => win.minimize());
+ipcMain.handle('xlax:winClose', () => win.close());
+
+ipcMain.handle('xlax:serverStatus', () => {
+  return new Promise((resolve) => {
+    const socket = new net.Socket();
+    let done = false;
+    socket.setTimeout(2500);
+    socket.once('connect', () => { done = true; socket.destroy(); resolve(true); });
+    socket.once('timeout', () => { if (!done) { socket.destroy(); resolve(false); } });
+    socket.once('error', () => { if (!done) resolve(false); });
+    socket.connect(Number(SUNUCU_PORT), SUNUCU_IP);
+  });
+});
+
 ipcMain.handle('xlax:login', async () => {
   const authManager = new Auth('select_account');
   const xboxManager = await authManager.launch('electron');
@@ -52,7 +67,6 @@ ipcMain.handle('xlax:login', async () => {
   return mapToken(token);
 });
 
-// Uygulama açılışında otomatik dene; başarısızsa renderer login ekranını gösterir
 ipcMain.handle('xlax:tryAutoLogin', async () => {
   if (!fs.existsSync(AUTH_FILE)) return null;
   try {
@@ -74,7 +88,6 @@ function mapToken(token) {
   return { name: token.mclc().name, uuid: token.mclc().uuid, accessToken: token.mclc().access_token, meta: token.mclc().meta };
 }
 
-// ---------- Mod seçimi ----------
 ipcMain.handle('xlax:selectMod', async () => {
   const res = await dialog.showOpenDialog(win, {
     title: 'Mod seç (.jar)',
@@ -91,7 +104,6 @@ ipcMain.handle('xlax:clearMod', () => { const cfg = loadConfig(); cfg.selectedMo
 ipcMain.handle('xlax:getSettings', () => loadConfig());
 ipcMain.handle('xlax:setMaxRam', (e, gb) => { const cfg = loadConfig(); cfg.maxRam = gb; saveConfig(cfg); return cfg; });
 
-// ---------- Mods klasörünü aç ----------
 ipcMain.handle('xlax:openModsFolder', () => {
   if (!fs.existsSync(MODS_DIR)) fs.mkdirSync(MODS_DIR, { recursive: true });
   shell.openPath(MODS_DIR);
@@ -100,7 +112,6 @@ ipcMain.handle('xlax:openModsFolder', () => {
 ipcMain.handle('xlax:openSite', () => { shell.openExternal(SITE_URL); });
 ipcMain.handle('xlax:openInsta', () => { shell.openExternal(INSTAGRAM_URL); });
 
-// ---------- Fabric kurulumu ----------
 function httpGetJson(url) {
   return new Promise((resolve, reject) => {
     https.get(url, { headers: { 'User-Agent': 'XlaxLauncher' } }, (res) => {
@@ -123,7 +134,6 @@ function downloadFile(url, dest) {
   });
 }
 
-// ---------- Java 25 ----------
 const JRE_DIR = path.join(XLAX_DIR, 'jre25');
 function adoptiumOS() { return process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux'; }
 function adoptiumArch() { return process.arch === 'arm64' ? 'aarch64' : 'x64'; }
@@ -183,7 +193,6 @@ async function ensureFabricInstalled(mcVersion, javaBin) {
   return profileName;
 }
 
-// ---------- Oyunu başlat ----------
 ipcMain.handle('xlax:play', async (event, authData) => {
   const cfg = loadConfig();
   const javaBin = await ensureJava25();
